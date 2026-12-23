@@ -1,8 +1,9 @@
 terraform {
   backend "s3" {
-    bucket  = "devops-made-easy-tfstate-placeholder"
-    key     = "aws-auth/terraform.tfstate"
-    region  = "us-west-2"
-    encrypt = true
+    bucket       = "devops-made-easy-tfstate-placeholder"
+    key          = "aws-auth/terraform.tfstate"
+    region       = "us-west-2"
+    encrypt      = true
+    use_lockfile = true
   }
 }
