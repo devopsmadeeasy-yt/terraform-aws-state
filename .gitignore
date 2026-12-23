@@ -1,0 +1,28 @@
+# Terraform working directories and local state
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Local variables and overrides may contain secrets
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Never commit local credential files
+.aws/
+credentials
+.env
+.env.*
+*.pem
+
+# Keep .terraform.lock.hcl under version control.
+
+# Local backend configuration (copy and customize the template).
+/backend.tf

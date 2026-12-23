@@ -1,0 +1,42 @@
+name: Validate Terraform
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**.tf'
+      - 'backend.tf.example'
+      - '.terraform.lock.hcl'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    paths:
+      - '**.tf'
+      - 'backend.tf.example'
+      - '.terraform.lock.hcl'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.13.5"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false -no-color
+      - run: terraform validate -no-color
+      - name: Validate the inactive S3 backend template
+        run: |
+          cp backend.tf.example backend.tf
+          terraform fmt -check backend.tf
+          terraform init -backend=false -input=false -no-color
+          terraform validate -no-color
