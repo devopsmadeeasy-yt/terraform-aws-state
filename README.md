@@ -52,16 +52,21 @@ You need an authorized AWS profile with permissions to create and configure a bu
 
 ```bash
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-BUCKET="dme-tfstate-${ACCOUNT_ID}-lab"
+BUCKET="devops-made-easy-tfstate-${ACCOUNT_ID}"
 REGION="us-west-2"
+printf 'Account: %s\nBucket: %s\n' "$ACCOUNT_ID" "$BUCKET"
+```
 
+Confirm that the account ID is twelve digits and matches the account you intend to use before proceeding. The account-specific name prevents different viewers from selecting the same example name.
+
+```bash
 aws s3api create-bucket \
   --bucket "$BUCKET" \
   --region "$REGION" \
   --create-bucket-configuration LocationConstraint="$REGION"
 ```
 
-Bucket names are globally unique within an AWS partition. If yours is taken, choose a unique suffix and update `BUCKET`. Stop if bucket creation fails; do not continue with another person's or a production bucket. The example uses `us-west-2`; for `us-east-1`, the create-bucket location constraint must be omitted.
+Bucket names are globally unique within an AWS partition. If the name was already claimed, set `BUCKET="devops-made-easy-tfstate-${ACCOUNT_ID}-your-unique-suffix"` with a lowercase unique suffix, and retry only against that new name. Keep the same `BUCKET` value for all remaining steps. Stop if bucket creation fails; do not continue with another person's or a production bucket. The example uses `us-west-2`; for `us-east-1`, the create-bucket location constraint must be omitted.
 
 Block public access and enable versioning:
 
@@ -86,18 +91,24 @@ Confirm the status is `Enabled`. S3 encrypts new uploads at rest by default. AWS
 
 ## 3. Configure the S3 backend
 
-From the working directory in step 1, **if you already have a `backend.tf`, stop and inspect it rather than overwriting it.** Otherwise:
+From the working directory in step 1, use the **same `BUCKET` and `REGION`** that were used for successful bucket creation. Generate `backend.tf` from the inactive template, substituting both values. If an active file already exists, stop and inspect it instead of overwriting it.
 
 ```bash
-test ! -e backend.tf && cp ~/terraform-aws-state/backend.tf.example ./backend.tf
+if [ -n "${BUCKET:-}" ] && [ -n "${REGION:-}" ] && [ ! -e backend.tf ]; then
+  (set -C; sed -e "s/devops-made-easy-tfstate-placeholder/$BUCKET/" \
+    -e "s/us-west-2/$REGION/" \
+    ~/terraform-aws-state/backend.tf.example > backend.tf)
+else
+  echo "Set BUCKET and REGION and ensure backend.tf does not already exist." >&2
+fi
 ```
 
-Edit `backend.tf` and replace the example bucket name with the exact value printed by `echo "$BUCKET"`. Keep the region consistent.
+Review the generated file before migration. For example, account `123456789012` would produce:
 
 ```hcl
 terraform {
   backend "s3" {
-    bucket  = "dme-tfstate-123456789012-lab"
+    bucket  = "devops-made-easy-tfstate-123456789012"
     key     = "aws-auth/terraform.tfstate"
     region  = "us-west-2"
     encrypt = true
@@ -107,7 +118,7 @@ terraform {
 
 The key is the S3 object path. Use a distinct key for each independent root module/environment. Keep credentials out of backend configuration; the backend authenticates independently of the provider using the selected AWS profile. Normal Terraform variables cannot be used in a backend block.
 
-The template remains inactive until copied. The real `backend.tf` is ignored in this repo to avoid committing your personal backend details. Do not commit state, saved plans, local AWS credentials or backup files.
+The template remains inactive until rendered. The real `backend.tf` is ignored in this repo to avoid committing your personal backend details. Do not commit state, saved plans, local AWS credentials or backup files.
 
 ## 4. Migrate state
 

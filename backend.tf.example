@@ -1,6 +1,6 @@
 terraform {
   backend "s3" {
-    bucket  = "dme-tfstate-123456789012-lab"
+    bucket  = "devops-made-easy-tfstate-placeholder"
     key     = "aws-auth/terraform.tfstate"
     region  = "us-west-2"
     encrypt = true
