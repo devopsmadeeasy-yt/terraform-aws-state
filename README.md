@@ -4,7 +4,7 @@
 
 Move local Terraform state to a private, versioned S3 bucket without changing the infrastructure described by the configuration.
 
-This episode builds on [EP01 — AWS Authentication](https://github.com/devopsmadeeasy-yt/terraform-aws-auth). It uses only the identity data source from EP01, plus an S3 bucket created separately with AWS CLI. **This is a single-writer learning lab.** Native S3 state locking is covered in Episode 03; do not use unlocked remote state for production or simultaneous Terraform operations.
+This episode builds on [EP01 — AWS Authentication](https://github.com/devopsmadeeasy-yt/terraform-aws-auth). It uses only the identity data source from EP01, plus an S3 bucket created separately with AWS CLI. **This is a disposable learning lab with native S3 state locking enabled from the beginning.** EP03 demonstrates how locking behaves under concurrent operations. Use Terraform 1.10 or newer.
 
 ## 1. Start from local state
 
@@ -30,6 +30,7 @@ For an expired SSO session, run `aws sso login --profile "$AWS_PROFILE"`.
 Check that the working directory contains only the **identity-only demo**, no real managed resources, and no active remote backend.
 
 ```bash
+terraform version  # 1.10 or later required for native S3 locking
 terraform init
 terraform plan
 ```
@@ -48,7 +49,7 @@ The identity data source and its outputs are recorded in local state; the demo d
 
 The backend must exist before Terraform can initialize it. Create it separately so this demo's Terraform lifecycle cannot remove its own backend.
 
-You need an authorized AWS profile with permissions to create and configure a bucket and read/write its state object. Verify you are using a disposable lab account or environment. Storage and API requests may incur charges.
+You need an authorized AWS profile with permissions to create/configure a bucket, list the relevant prefix, read/write the state object, and read/write/delete its sibling `terraform.tfstate.tflock` object. Do not grant delete access to the state object merely to enable locking. Verify you are using a disposable lab account or environment. Storage and API requests may incur charges.
 
 ```bash
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -108,15 +109,16 @@ Review the generated file before migration. For example, account `123456789012` 
 ```hcl
 terraform {
   backend "s3" {
-    bucket  = "devops-made-easy-tfstate-123456789012"
-    key     = "aws-auth/terraform.tfstate"
-    region  = "us-west-2"
-    encrypt = true
+    bucket       = "devops-made-easy-tfstate-123456789012"
+    key          = "aws-auth/terraform.tfstate"
+    region       = "us-west-2"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
 
-The key is the S3 object path. Use a distinct key for each independent root module/environment. Keep credentials out of backend configuration; the backend authenticates independently of the provider using the selected AWS profile. Normal Terraform variables cannot be used in a backend block.
+`use_lockfile = true` enables native S3 locking using a sibling `.tflock` object; no DynamoDB table is needed for this lab. EP03 covers contention, timeouts and safe stale-lock resolution. The key is the S3 object path. Use a distinct key for each independent root module/environment. Keep credentials out of backend configuration; the backend authenticates independently of the provider using the selected AWS profile. Normal Terraform variables cannot be used in a backend block.
 
 The template remains inactive until rendered. The real `backend.tf` is ignored in this repo to avoid committing your personal backend details. Do not commit state, saved plans, local AWS credentials or backup files.
 
@@ -167,7 +169,7 @@ Do not display raw state or credentials in recordings. Keep the backup until mig
 
 ## Pro tip — state is sensitive
 
-Keep `.terraform.lock.hcl` in version control. Exclude `.terraform/`, state and state backup files, and saved plan files. Restrict access to the S3 bucket and backup directory. Versioning provides recoverability, **not locking**.
+Keep `.terraform.lock.hcl` in version control. Exclude `.terraform/`, state and state backup files, and saved plan files. Restrict access to the S3 bucket and backup directory. Versioning provides recoverability; the separate native S3 lockfile protects cooperating Terraform callers from concurrent state writes. Keep both enabled.
 
 The S3 bucket was created outside Terraform. Running `terraform destroy` does not remove it. Keep the lab bucket and state available for EP03; if retiring the lab, first verify you no longer need the state and follow an intentional backend decommission process. Versioned objects can continue to incur storage charges.
 
