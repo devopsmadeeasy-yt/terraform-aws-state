@@ -20,12 +20,11 @@ If you skipped EP01, use `cd ~/terraform-aws-state` instead. This repo includes 
 Select the AWS profile you configured in EP01 (use `dev-sso` if you use SSO):
 
 ```bash
-unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
 export AWS_PROFILE=dev
 aws sts get-caller-identity
 ```
 
-For an expired SSO session, run `aws sso login --profile "$AWS_PROFILE"`.
+Verify that the returned account and identity are the intended ones before continuing. For an expired SSO session, run `aws sso login --profile "$AWS_PROFILE"`. If your shell already has AWS credential environment variables set and the identity is wrong, open a clean shell or clear `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN`, then select your profile again.
 
 Check that the working directory contains only the **identity-only demo**, no real managed resources, and no active remote backend.
 
@@ -58,7 +57,7 @@ REGION="us-west-2"
 printf 'Account: %s\nBucket: %s\n' "$ACCOUNT_ID" "$BUCKET"
 ```
 
-Confirm that the account ID is twelve digits and matches the account you intend to use before proceeding. The account-specific name prevents different viewers from selecting the same example name.
+Confirm that the account ID is twelve digits and matches the account you intend to use before proceeding. Choose your own lowercase bucket-name prefix instead of `devops-made-easy-tfstate` (for example, `my-app-tfstate`). Keep the account ID suffix to reduce naming collisions, and use the exact resulting bucket name throughout the rest of the tutorial.
 
 ```bash
 aws s3api create-bucket \
