@@ -1,4 +1,4 @@
-# DevOps Made Easy — Terraform with AWS | EP02: Remote State with Amazon S3
+# DevOps Made Easy — Terraform on AWS | EP02: Remote State with Amazon S3
 
 **Real DevOps. Real Solutions. Real Fast.**
 
@@ -8,14 +8,15 @@ This episode builds on [EP01 — AWS Authentication](https://github.com/devopsma
 
 ## 1. Start from local state
 
-Use the `~/terraform-aws-auth` directory from EP01 if you already have it. Clone this repo separately to obtain `backend.tf.example` for the next steps:
+Clone this repo and enter its directory. It includes the same three identity-only Terraform files as EP01, plus the inactive backend template:
 
 ```bash
-git clone https://github.com/devopsmadeeasy-yt/terraform-aws-state.git ~/terraform-aws-state
-cd ~/terraform-aws-auth
+cd ~
+git clone https://github.com/devopsmadeeasy-yt/terraform-aws-state.git
+cd ~/terraform-aws-state
 ```
 
-If you skipped EP01, use `cd ~/terraform-aws-state` instead. This repo includes the same three Terraform files. Choose one working directory and stay there throughout. The example commands in the video use the EP01 directory.
+**Already have local state in EP01?** Clone this repo as above, but work from `~/terraform-aws-auth` instead. Stay in that working directory throughout and in step 3 use the absolute template path `~/terraform-aws-state/backend.tf.example` in place of `backend.tf.example`. Never copy a different root's state into this demo.
 
 Select the AWS profile you configured in EP01 (use `dev-sso` if you use SSO):
 
@@ -97,7 +98,7 @@ From the working directory in step 1, use the **same `BUCKET` and `REGION`** tha
 if [ -n "${BUCKET:-}" ] && [ -n "${REGION:-}" ] && [ ! -e backend.tf ]; then
   (set -C; sed -e "s/devops-made-easy-tfstate-placeholder/$BUCKET/" \
     -e "s/us-west-2/$REGION/" \
-    ~/terraform-aws-state/backend.tf.example > backend.tf)
+    backend.tf.example > backend.tf)
 else
   echo "Set BUCKET and REGION and ensure backend.tf does not already exist." >&2
 fi
